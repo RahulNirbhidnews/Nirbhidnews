@@ -92,3 +92,29 @@ def update_feed_settings(
         "sync_interval_seconds": ingest_state["sync_interval_seconds"],
         "auto_publish": ingest_state["auto_publish"],
     }
+
+
+from app.db.session import get_db
+from sqlalchemy.orm import Session
+from app.services.cleanup_service import cleanup_old_data
+
+
+@router.post("/cleanup")
+def trigger_purge_cleanup(
+    retention_hours: int = 24,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(get_current_admin),
+):
+    """Purge articles and media assets older than specified hours (default: 24h / 1 day)."""
+    res = cleanup_old_data(db, retention_hours=retention_hours, max_retained_articles=150)
+    if res.get("status") == "error":
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=res.get("error", "Cleanup failed"),
+        )
+    return {
+        "status": "success",
+        "message": f"Purged {res.get('deleted_articles_count', 0)} old articles and {res.get('deleted_media_count', 0)} old media assets older than {retention_hours} hours.",
+        **res,
+    }
+

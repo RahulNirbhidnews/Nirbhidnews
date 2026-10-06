@@ -24,6 +24,6 @@ services:
       - key: SUPABASE_STORAGE_BUCKET
         value: news-media
       - key: CORS_ORIGINS
-        value: "https://nirbhidnews.com,https://nirbhidnews.vercel.app,http://localhost:5173"
+        value: "https://nirbhidnews.in,https://www.nirbhidnews.in,https://nirbhidnews-witf.vercel.app,https://nirbhidnews.vercel.app,http://localhost:5173"
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: 1440

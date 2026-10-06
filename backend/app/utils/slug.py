@@ -91,5 +91,14 @@ def generate_clean_slug(text: str, category_slug: Optional[str] = None, max_word
 
 
 def generate_slug(text: str) -> str:
-    """Standard slug generator fallback."""
-    return generate_clean_slug(text)
+    """Standard slug generator fallback for clean ASCII / Category slugs."""
+    if not text:
+        return "item"
+    # Check if text contains Devanagari
+    has_devanagari = any('\u0900' <= c <= '\u097F' for c in text)
+    if has_devanagari:
+        text = transliterate_devanagari(text)
+    text = text.lower().strip()
+    text = re.sub(r"[^\w\s-]", "", text)
+    slug = re.sub(r"[\s_-]+", "-", text).strip("-")
+    return slug or "item"

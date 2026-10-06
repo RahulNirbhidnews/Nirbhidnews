@@ -122,7 +122,7 @@ origins = settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_origin_regex=r"https://.*\.vercel\.app",
+    allow_origin_regex=r"https://.*(vercel\.app|nirbhidnews\.in|nirbhidnews\.com)|^https://nirbhidnews\.in$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

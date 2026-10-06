@@ -31,7 +31,8 @@ async def _keepalive_loop():
         or "https://nirbhid-news-api1.onrender.com"
     ).rstrip("/")
 
-    health_url = f"{target_base}{settings.API_V1_STR}/health"
+    # Ping lightweight /ping endpoint so Render stays awake WITHOUT keeping database compute running 24/7
+    health_url = f"{target_base}{settings.API_V1_STR}/ping"
     ping_interval = int(os.environ.get("KEEPALIVE_INTERVAL_SECONDS", "600"))  # Default 10 mins (600s)
 
     logger.info(f"[KeepAlive] Uptime Keep-Alive Worker initialized. Target: {health_url} (Interval: {ping_interval}s)")

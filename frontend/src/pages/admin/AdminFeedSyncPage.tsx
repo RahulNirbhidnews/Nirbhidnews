@@ -12,6 +12,7 @@ import {
   AlertCircle,
   FileCheck2,
   Loader2,
+  Trash2,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
 
@@ -45,6 +46,7 @@ export const AdminFeedSyncPage: React.FC = () => {
   const [data, setData] = useState<FeedEngineStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isCleaning, setIsCleaning] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const fetchStatus = async () => {
@@ -81,6 +83,29 @@ export const AdminFeedSyncPage: React.FC = () => {
       });
     } finally {
       setIsSyncing(false);
+    }
+  };
+
+  const handleCleanupOldData = async () => {
+    if (!window.confirm('Are you sure you want to purge all articles and media older than 24 hours (1 day)?')) {
+      return;
+    }
+    setIsCleaning(true);
+    setFeedbackMsg(null);
+    try {
+      const res = await apiClient.post('/admin/feeds/cleanup?retention_hours=24');
+      setFeedbackMsg({
+        type: 'success',
+        text: `Database Cleaned! Purged ${res.data.deleted_articles_count} expired articles and ${res.data.deleted_media_count} old media assets older than 24h.`,
+      });
+      await fetchStatus();
+    } catch (err: any) {
+      setFeedbackMsg({
+        type: 'error',
+        text: err.response?.data?.detail || 'Failed to clean old database records.',
+      });
+    } finally {
+      setIsCleaning(false);
     }
   };
 
@@ -160,12 +185,33 @@ export const AdminFeedSyncPage: React.FC = () => {
             World & State News Automation (२४ तास लाईव्ह बातम्या)
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginTop: '0.5rem', maxWidth: '650px' }}>
-            Continuously aggregates breaking news from verified World, Maharashtra, and Mumbai RSS feeds into the Nirbhid News database every minute with deduplication and auto-categorization.
+            Continuously aggregates breaking news from verified World and State RSS feeds. <strong>Automated 24h Retention:</strong> All news & media older than 1 day are automatically purged to keep database and storage 100% lightweight and free.
           </p>
         </div>
 
-        {/* Sync Action Button */}
+        {/* Action Buttons */}
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={handleCleanupOldData}
+            disabled={isCleaning}
+            className="btn"
+            style={{
+              padding: '0.75rem 1.25rem',
+              fontSize: '0.875rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              backgroundColor: 'rgba(239, 68, 68, 0.15)',
+              border: '1px solid rgba(239, 68, 68, 0.4)',
+              color: '#fca5a5',
+            }}
+          >
+            <Trash2 size={16} className={isCleaning ? 'spinner' : ''} />
+            {isCleaning ? 'Cleaning DB...' : 'Purge Old Data (> 1 Day)'}
+          </button>
+
           <button
             type="button"
             onClick={handleSyncNow}

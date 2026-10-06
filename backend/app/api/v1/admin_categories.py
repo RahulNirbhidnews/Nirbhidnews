@@ -46,7 +46,9 @@ def create_category(
     _: User = Depends(get_current_admin),
 ):
     """Create a new news category."""
+    from app.core.cache import cache
     category = category_service.create_category(db, category_in=category_in)
+    cache.clear()
     return category
 
 
@@ -58,9 +60,12 @@ def update_category(
     _: User = Depends(get_current_admin),
 ):
     """Update category properties (name, slug, description, active status)."""
-    return category_service.update_category(
+    from app.core.cache import cache
+    res = category_service.update_category(
         db, category_id=category_id, category_in=category_in
     )
+    cache.clear()
+    return res
 
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Delete Category")
@@ -70,5 +75,7 @@ def delete_category(
     _: User = Depends(get_current_admin),
 ):
     """Delete a category if it has no associated articles."""
+    from app.core.cache import cache
     category_service.delete_category(db, category_id=category_id)
+    cache.clear()
     return None

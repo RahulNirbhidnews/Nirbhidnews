@@ -28,10 +28,15 @@ INITIAL_CATEGORIES = [
 
 def seed_categories(db: Session) -> int:
     """Seed initial categories idempotently."""
+    from sqlalchemy import or_
     created_count = 0
     for cat_data in INITIAL_CATEGORIES:
         slug = generate_slug(cat_data["name"])
-        existing = db.scalar(select(Category).where(Category.slug == slug))
+        existing = db.scalar(
+            select(Category).where(
+                or_(Category.slug == slug, Category.name == cat_data["name"])
+            )
+        )
         if not existing:
             category = Category(
                 name=cat_data["name"],

@@ -6,6 +6,8 @@ from app.db.session import get_db
 from app.models.advertisement import Advertisement
 from app.schemas.advertisement import AdvertisementResponse
 
+from app.core.cache import cache
+
 router = APIRouter(prefix="/ads", tags=["Advertisements"])
 
 
@@ -15,13 +17,19 @@ def get_public_ads(
     db: Session = Depends(get_db),
 ):
     """
-    Get active public advertisements by placement.
+    Get active public advertisements by placement with RAM caching.
     """
+    cache_key = f"ads:placement:{placement}"
+    cached = cache.get(cache_key)
+    if cached:
+        return cached
+
     query = select(Advertisement).where(Advertisement.is_active == True)
     if placement:
         query = query.where(Advertisement.placement == placement)
     
-    ads = db.scalars(query.order_by(Advertisement.created_at.desc())).all()
+    ads = list(db.scalars(query.order_by(Advertisement.created_at.desc())).all())
+    cache.set(cache_key, ads, ttl_seconds=300)
     return ads
 
 

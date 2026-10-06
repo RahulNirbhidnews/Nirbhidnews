@@ -55,7 +55,10 @@ def create_article(
     current_admin: User = Depends(get_current_admin),
 ):
     """Create a new news article (as draft or published)."""
-    return article_service.create_article(db, article_in=article_in, author=current_admin)
+    from app.core.cache import cache
+    res = article_service.create_article(db, article_in=article_in, author=current_admin)
+    cache.clear()
+    return res
 
 
 @router.get("/{article_id}", response_model=ArticleResponse, status_code=status.HTTP_200_OK, summary="Get Article by ID")
@@ -76,7 +79,10 @@ def update_article(
     _: User = Depends(get_current_admin),
 ):
     """Update an existing article."""
-    return article_service.update_article(db, article_id=article_id, article_in=article_in)
+    from app.core.cache import cache
+    res = article_service.update_article(db, article_id=article_id, article_in=article_in)
+    cache.clear()
+    return res
 
 
 @router.patch("/{article_id}/publish", response_model=ArticleResponse, status_code=status.HTTP_200_OK, summary="Publish Article")
@@ -86,7 +92,10 @@ def publish_article(
     _: User = Depends(get_current_admin),
 ):
     """Transition article status to published and set published timestamp."""
-    return article_service.publish_article(db, article_id=article_id)
+    from app.core.cache import cache
+    res = article_service.publish_article(db, article_id=article_id)
+    cache.clear()
+    return res
 
 
 @router.patch("/{article_id}/archive", response_model=ArticleResponse, status_code=status.HTTP_200_OK, summary="Archive Article")
@@ -96,7 +105,10 @@ def archive_article(
     _: User = Depends(get_current_admin),
 ):
     """Transition article status to archived."""
-    return article_service.archive_article(db, article_id=article_id)
+    from app.core.cache import cache
+    res = article_service.archive_article(db, article_id=article_id)
+    cache.clear()
+    return res
 
 
 @router.delete("/{article_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Delete Article")
@@ -106,5 +118,7 @@ def delete_article(
     _: User = Depends(get_current_admin),
 ):
     """Permanently delete an article."""
+    from app.core.cache import cache
     article_service.delete_article(db, article_id=article_id)
+    cache.clear()
     return None

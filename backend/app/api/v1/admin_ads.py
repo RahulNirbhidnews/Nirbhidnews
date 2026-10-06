@@ -36,6 +36,7 @@ def create_advertisement(
     """
     Create a new advertisement campaign banner.
     """
+    from app.core.cache import cache
     ad = Advertisement(
         title=ad_in.title,
         client_name=ad_in.client_name,
@@ -47,6 +48,7 @@ def create_advertisement(
     db.add(ad)
     db.commit()
     db.refresh(ad)
+    cache.clear()
     return ad
 
 
@@ -75,6 +77,7 @@ def update_advertisement(
     """
     Update advertisement settings, banner image, link, placement, or status.
     """
+    from app.core.cache import cache
     ad = db.scalar(select(Advertisement).where(Advertisement.id == ad_id))
     if not ad:
         raise HTTPException(status_code=404, detail="Advertisement not found")
@@ -85,6 +88,7 @@ def update_advertisement(
 
     db.commit()
     db.refresh(ad)
+    cache.clear()
     return ad
 
 
@@ -97,10 +101,12 @@ def delete_advertisement(
     """
     Delete an advertisement.
     """
+    from app.core.cache import cache
     ad = db.scalar(select(Advertisement).where(Advertisement.id == ad_id))
     if not ad:
         raise HTTPException(status_code=404, detail="Advertisement not found")
 
     db.delete(ad)
     db.commit()
+    cache.clear()
     return None

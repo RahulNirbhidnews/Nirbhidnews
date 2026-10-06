@@ -77,7 +77,7 @@ FEED_SOURCES = [
 # Global Ingest Engine State
 ingest_state = {
     "is_enabled": True,
-    "sync_interval_seconds": 60,  # 1 minute default
+    "sync_interval_seconds": 1800,  # 30 minutes default (ultra-lightweight, zero bandwidth waste)
     "auto_publish": True,
     "last_sync_at": None,
     "last_sync_status": "Idle",
@@ -363,10 +363,9 @@ def sync_live_feeds_sync() -> Dict:
     sources_summary = []
 
     try:
-        # First clean all slugs and enrich any old short articles in DB
-        clean_all_article_slugs(db)
-        enrich_existing_short_articles(db)
-        enrich_existing_short_articles(db)
+        # Run 24h automatic data retention & purge policy (deletes old articles & media files)
+        from app.services.cleanup_service import cleanup_old_data
+        cleanup_old_data(db, retention_hours=24, max_retained_articles=100)
 
         # Find Chief Editor or Admin user
         admin_user = db.scalar(
@@ -381,9 +380,13 @@ def sync_live_feeds_sync() -> Dict:
         world_cat_id = cat_map.get("world") or cat_map.get("maharashtra") or (categories[0].id if categories else None)
         maha_cat_id = cat_map.get("maharashtra") or world_cat_id
 
-        # Load all existing titles and slugs into memory set for instant O(1) deduplication
-        existing_titles = set(db.scalars(select(Article.title)).all())
-        existing_slugs = set(db.scalars(select(Article.slug)).all())
+        # Load only the latest 100 titles & slugs for lightweight O(1) deduplication (avoids full table transfer)
+        existing_titles = set(
+            db.scalars(select(Article.title).order_by(Article.created_at.desc()).limit(100)).all()
+        )
+        existing_slugs = set(
+            db.scalars(select(Article.slug).order_by(Article.created_at.desc()).limit(100)).all()
+        )
 
         headers = {"User-Agent": USER_AGENT}
         new_articles_to_add = []
