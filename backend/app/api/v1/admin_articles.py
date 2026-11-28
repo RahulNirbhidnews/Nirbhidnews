@@ -12,8 +12,20 @@ from app.schemas.article import (
     ArticleListResponse,
 )
 from app.services import article_service
+from app.services.push_service import trigger_article_push_async
 
 router = APIRouter()
+
+
+def _notify_published_article(article) -> None:
+    """Dispatch a background Web Push notification for a newly published article."""
+    trigger_article_push_async(
+        title=f"🔴 {article.title}" if article.is_breaking else article.title,
+        body=article.excerpt or "Tap to read the full story on Nirbhid News.",
+        url=f"/news/{article.slug}",
+        image_url=article.featured_image_url,
+        tag=f"article-{article.id}",
+    )
 
 
 @router.get("", response_model=ArticleListResponse, status_code=status.HTTP_200_OK, summary="Admin List Articles")
@@ -58,6 +70,8 @@ def create_article(
     from app.core.cache import cache
     res = article_service.create_article(db, article_in=article_in, author=current_admin)
     cache.clear()
+    if res.status == "published":
+        _notify_published_article(res)
     return res
 
 
@@ -80,8 +94,12 @@ def update_article(
 ):
     """Update an existing article."""
     from app.core.cache import cache
+    prev = article_service.get_admin_article_by_id(db, article_id=article_id)
+    was_published = prev.status == "published"
     res = article_service.update_article(db, article_id=article_id, article_in=article_in)
     cache.clear()
+    if not was_published and res.status == "published":
+        _notify_published_article(res)
     return res
 
 
@@ -95,6 +113,7 @@ def publish_article(
     from app.core.cache import cache
     res = article_service.publish_article(db, article_id=article_id)
     cache.clear()
+    _notify_published_article(res)
     return res
 
 

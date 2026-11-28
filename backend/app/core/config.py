@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     SUPABASE_STORAGE_BUCKET: str = "news-media"
 
+    # Web Push (VAPID)
+    VAPID_PUBLIC_KEY: str = ""
+    VAPID_PRIVATE_KEY: str = ""
+    VAPID_CLAIMS_EMAIL: str = "mailto:nirbhidnews.admin@gmail.com"
+
     # Initial Admin Seed
     ADMIN_EMAIL: str = "admin@nirbhidnews.com"
     ADMIN_PASSWORD: str = "admin12345"

@@ -11,6 +11,7 @@ from app.api.v1.ads import router as ads_router
 from app.api.v1.admin_ads import router as admin_ads_router
 from app.api.v1.admin_feeds import router as admin_feeds_router
 from app.api.v1.broadcast import router as broadcast_router
+from app.api.v1.push import router as push_router
 
 api_router = APIRouter()
 api_router.include_router(health_router, prefix="", tags=["System"])
@@ -25,4 +26,5 @@ api_router.include_router(ads_router, prefix="", tags=["Public Advertisements"])
 api_router.include_router(admin_ads_router, prefix="", tags=["Admin Advertisements"])
 api_router.include_router(admin_feeds_router, prefix="", tags=["Admin Feeds Engine"])
 api_router.include_router(broadcast_router, prefix="", tags=["Live Broadcast"])
+api_router.include_router(push_router, prefix="", tags=["Push Notifications"])
 

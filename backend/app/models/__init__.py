@@ -5,7 +5,18 @@ from app.models.article import Article
 from app.models.media import Media
 from app.models.advertisement import Advertisement
 from app.models.broadcast import BroadcastSetting
+from app.models.push_subscription import PushSubscription, PushVapidConfig
 
-__all__ = ["Base", "User", "Category", "Article", "Media", "Advertisement", "BroadcastSetting"]
+__all__ = [
+    "Base",
+    "User",
+    "Category",
+    "Article",
+    "Media",
+    "Advertisement",
+    "BroadcastSetting",
+    "PushSubscription",
+    "PushVapidConfig",
+]
 
 
