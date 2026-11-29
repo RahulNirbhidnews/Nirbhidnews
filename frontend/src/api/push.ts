@@ -40,6 +40,21 @@ export const pushApi = {
       language,
     });
   },
+
+  getStats: async (): Promise<{ active_subscribers: number }> => {
+    const res = await apiClient.get<{ active_subscribers: number }>('/push/stats');
+    return res.data;
+  },
+
+  broadcast: async (payload: {
+    title: string;
+    body: string;
+    url?: string;
+    image_url?: string;
+  }): Promise<{ status: string; sent: number; failed: number; deactivated: number }> => {
+    const res = await apiClient.post('/push/broadcast', payload);
+    return res.data;
+  },
 };
 
 export async function registerAndSubscribePush(language: string): Promise<'subscribed' | 'denied' | 'unsupported'> {

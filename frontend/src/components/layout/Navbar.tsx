@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Shield, Search, Calendar, MapPin, Menu, X, Globe, ChevronDown, MoreHorizontal, FolderTree } from 'lucide-react';
+import { Shield, Search, Calendar, MapPin, Menu, X, Globe, ChevronDown, MoreHorizontal, FolderTree, Bell, BellRing, Flame, ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { categoryApi } from '../../api/categories';
+import { articleApi } from '../../api/articles';
+import { isPushSupported } from '../../api/push';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 import { useLanguage } from '../../context/LanguageContext';
 import { Language } from '../../utils/translations';
 
@@ -21,24 +24,53 @@ const FALLBACK_CATEGORIES = [
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
-  const { language, setLanguage, t, translateCategory } = useLanguage();
+  const { language, setLanguage, t, translateCategory, translateArticle } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [notifMenuOpen, setNotifMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [seenNotifCount, setSeenNotifCount] = useState<number>(() => {
+    const saved = sessionStorage.getItem('nirbhid_seen_notif_at');
+    return saved ? Number(saved) : 0;
+  });
+  const [isPushActive, setIsPushActive] = useState<boolean>(() => {
+    return (
+      isPushSupported() &&
+      Notification.permission === 'granted' &&
+      localStorage.getItem('nirbhid_push_alerts_pref') === 'enabled'
+    );
+  });
   const moreMenuRef = useRef<HTMLLIElement>(null);
+  const notifMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const syncPushStatus = () => {
+      setIsPushActive(
+        isPushSupported() &&
+          Notification.permission === 'granted' &&
+          localStorage.getItem('nirbhid_push_alerts_pref') === 'enabled'
+      );
+    };
+    window.addEventListener('nirbhid-push-status-changed', syncPushStatus);
+    return () => window.removeEventListener('nirbhid-push-status-changed', syncPushStatus);
+  }, []);
 
   // Close menus on route change
   useEffect(() => {
     setMobileMenuOpen(false);
     setLangMenuOpen(false);
+    setNotifMenuOpen(false);
     setMoreMenuOpen(false);
   }, [location.pathname]);
 
-  // Click outside to close three-dots dropdown
+  // Click outside to close dropdowns
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
         setMoreMenuOpen(false);
+      }
+      if (notifMenuRef.current && !notifMenuRef.current.contains(event.target as Node)) {
+        setNotifMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -60,6 +92,16 @@ export const Navbar: React.FC = () => {
     queryFn: categoryApi.getPublicCategories,
     staleTime: 1000 * 60 * 10,
   });
+
+  const { data: latestNotifData } = useQuery({
+    queryKey: ['navbar-latest-notifications'],
+    queryFn: () => articleApi.getPublicArticles({ limit: 5 }),
+    staleTime: 1000 * 60,
+    refetchInterval: 1000 * 60,
+  });
+
+  const latestNewsItems = (latestNotifData?.items || []).map(translateArticle);
+  const unreadNotifCount = seenNotifCount > 0 ? 0 : latestNewsItems.length;
 
   const categories = dynamicCategories && dynamicCategories.length > 0
     ? dynamicCategories
@@ -88,7 +130,198 @@ export const Navbar: React.FC = () => {
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            {/* Notification Bell + Live News Alerts Dropdown */}
+            <div ref={notifMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextOpen = !notifMenuOpen;
+                  setNotifMenuOpen(nextOpen);
+                  setLangMenuOpen(false);
+                  if (nextOpen) {
+                    const now = Date.now();
+                    setSeenNotifCount(now);
+                    sessionStorage.setItem('nirbhid_seen_notif_at', String(now));
+                  }
+                }}
+                style={{
+                  position: 'relative',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.35rem',
+                  backgroundColor: isPushActive ? 'rgba(34, 197, 94, 0.2)' : 'rgba(220, 38, 38, 0.28)',
+                  border: isPushActive ? '1px solid rgba(74, 222, 128, 0.55)' : '1px solid rgba(252, 165, 165, 0.55)',
+                  borderRadius: 'var(--radius-full)',
+                  padding: '0.22rem 0.55rem',
+                  color: '#ffffff',
+                  fontSize: '0.73rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'background 0.2s ease',
+                }}
+                title={isPushActive ? 'Latest News & Push Alerts Active' : 'Latest News & Enable Push Alerts'}
+                aria-label="News Notifications"
+              >
+                {isPushActive ? (
+                  <BellRing size={14} color="#4ade80" />
+                ) : (
+                  <Bell size={14} color="#fecaca" />
+                )}
+                <span className="hide-mobile">{language === 'mr' ? 'सूचना' : language === 'hi' ? 'अलर्ट' : 'Alerts'}</span>
+                {unreadNotifCount > 0 && (
+                  <span
+                    style={{
+                      backgroundColor: '#ef4444',
+                      color: '#ffffff',
+                      fontSize: '0.625rem',
+                      fontWeight: 800,
+                      borderRadius: '999px',
+                      minWidth: '16px',
+                      height: '16px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '0 4px',
+                      lineHeight: 1,
+                    }}
+                  >
+                    {unreadNotifCount}
+                  </span>
+                )}
+              </button>
+
+              {notifMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '125%',
+                    right: 0,
+                    width: 'min(340px, calc(100vw - 24px))',
+                    backgroundColor: '#ffffff',
+                    borderRadius: 'var(--radius-md)',
+                    boxShadow: '0 20px 35px -10px rgba(15, 23, 42, 0.35)',
+                    border: '1px solid var(--color-border)',
+                    overflow: 'hidden',
+                    zIndex: 200,
+                    color: '#0f172a',
+                  }}
+                >
+                  <div
+                    style={{
+                      background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+                      color: '#ffffff',
+                      padding: '0.65rem 0.85rem',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 800 }}>
+                      <Flame size={14} color="#ef4444" />
+                      <span>
+                        {language === 'mr' ? 'ताज्या बातम्या सूचना' : language === 'hi' ? 'ताज़ा समाचार अलर्ट' : 'Latest News Alerts'}
+                      </span>
+                    </div>
+                    {isPushActive ? (
+                      <span style={{ fontSize: '0.68rem', color: '#4ade80', fontWeight: 700 }}>● Push On</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifMenuOpen(false);
+                          window.dispatchEvent(new CustomEvent('nirbhid-open-push-popup'));
+                        }}
+                        style={{
+                          backgroundColor: '#dc2626',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: '999px',
+                          padding: '0.2rem 0.55rem',
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {language === 'mr' ? '+ फोन अलर्ट सुरू करा' : language === 'hi' ? '+ फोन अलर्ट चालू करें' : '+ Enable Phone Alerts'}
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    {latestNewsItems.length === 0 ? (
+                      <div style={{ padding: '1rem', textAlign: 'center', fontSize: '0.8rem', color: '#64748b' }}>
+                        No recent news alerts right now.
+                      </div>
+                    ) : (
+                      latestNewsItems.map((item) => (
+                        <Link
+                          key={item.id}
+                          to={`/news/${item.slug}`}
+                          onClick={() => setNotifMenuOpen(false)}
+                          style={{
+                            display: 'flex',
+                            gap: '0.6rem',
+                            padding: '0.65rem 0.85rem',
+                            borderBottom: '1px solid #f1f5f9',
+                            textDecoration: 'none',
+                            color: 'inherit',
+                            alignItems: 'center',
+                          }}
+                        >
+                          {item.featured_image_url && (
+                            <img
+                              src={resolveMediaUrl(item.featured_image_url)}
+                              alt=""
+                              style={{
+                                width: '46px',
+                                height: '46px',
+                                borderRadius: '6px',
+                                objectFit: 'cover',
+                                flexShrink: 0,
+                              }}
+                            />
+                          )}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            {item.is_breaking && (
+                              <span
+                                style={{
+                                  display: 'inline-block',
+                                  fontSize: '0.6rem',
+                                  fontWeight: 800,
+                                  color: '#dc2626',
+                                  textTransform: 'uppercase',
+                                  marginBottom: '2px',
+                                }}
+                              >
+                                ● BREAKING
+                              </span>
+                            )}
+                            <div
+                              style={{
+                                fontSize: '0.78rem',
+                                fontWeight: 700,
+                                color: '#0f172a',
+                                lineHeight: 1.3,
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden',
+                              }}
+                            >
+                              {item.title}
+                            </div>
+                          </div>
+                          <ChevronRight size={14} color="#94a3b8" style={{ flexShrink: 0 }} />
+                        </Link>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Language Switcher Dropdown (Desktop) */}
             <div style={{ position: 'relative' }}>
               <button

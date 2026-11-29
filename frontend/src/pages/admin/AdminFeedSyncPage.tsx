@@ -13,8 +13,11 @@ import {
   FileCheck2,
   Loader2,
   Trash2,
+  BellRing,
+  Send,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { pushApi } from '../../api/push';
 
 interface SourceItem {
   name: string;
@@ -48,11 +51,20 @@ export const AdminFeedSyncPage: React.FC = () => {
   const [isSyncing, setIsSyncing] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [pushSubscribers, setPushSubscribers] = useState<number>(0);
+  const [pushTitle, setPushTitle] = useState<string>('🔴 Nirbhid News Breaking Alert');
+  const [pushBody, setPushBody] = useState<string>('ताज्या घडामोडी पाहण्यासाठी आत्ताच क्लिक करा!');
+  const [pushUrl, setPushUrl] = useState<string>('/');
+  const [isSendingPush, setIsSendingPush] = useState(false);
 
   const fetchStatus = async () => {
     try {
-      const res = await apiClient.get('/admin/feeds/status');
+      const [res, stats] = await Promise.all([
+        apiClient.get('/admin/feeds/status'),
+        pushApi.getStats().catch(() => ({ active_subscribers: 0 })),
+      ]);
       setData(res.data);
+      setPushSubscribers(stats.active_subscribers || 0);
     } catch (err: any) {
       console.error('Failed to load feed status', err);
     } finally {
@@ -531,6 +543,82 @@ export const AdminFeedSyncPage: React.FC = () => {
             </table>
           </div>
         )}
+      </div>
+
+      {/* 5. Web Push Notification Broadcast */}
+      <div className="editor-card" style={{ marginTop: '1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+            <BellRing size={20} color="#dc2626" />
+            <h2 style={{ fontSize: '1.125rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+              Phone & Desktop Push Broadcast
+            </h2>
+          </div>
+          <span
+            style={{
+              backgroundColor: '#eff6ff',
+              color: '#1d4ed8',
+              padding: '0.3rem 0.75rem',
+              borderRadius: '999px',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+            }}
+          >
+            {pushSubscribers} Active Device{pushSubscribers === 1 ? '' : 's'} Subscribed
+          </span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
+          <input
+            type="text"
+            value={pushTitle}
+            onChange={(e) => setPushTitle(e.target.value)}
+            placeholder="Notification Title"
+            style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.875rem' }}
+          />
+          <input
+            type="text"
+            value={pushUrl}
+            onChange={(e) => setPushUrl(e.target.value)}
+            placeholder="Target URL (e.g. / or /news/slug)"
+            style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.875rem' }}
+          />
+        </div>
+        <textarea
+          rows={2}
+          value={pushBody}
+          onChange={(e) => setPushBody(e.target.value)}
+          placeholder="Notification message shown on subscriber phones & screens..."
+          style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.875rem', marginBottom: '0.75rem' }}
+        />
+        <button
+          type="button"
+          disabled={isSendingPush || !pushTitle.trim() || !pushBody.trim()}
+          onClick={async () => {
+            setIsSendingPush(true);
+            setFeedbackMsg(null);
+            try {
+              const res = await pushApi.broadcast({ title: pushTitle, body: pushBody, url: pushUrl || '/' });
+              setFeedbackMsg({
+                type: 'success',
+                text: `Push Broadcast Sent! Delivered: ${res.sent}, Failed: ${res.failed}, Expired Removed: ${res.deactivated}`,
+              });
+              await fetchStatus();
+            } catch (err: any) {
+              setFeedbackMsg({
+                type: 'error',
+                text: err?.response?.data?.detail || 'Failed to send push broadcast.',
+              });
+            } finally {
+              setIsSendingPush(false);
+            }
+          }}
+          className="btn btn-primary"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+        >
+          {isSendingPush ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
+          <span>{isSendingPush ? 'Sending to Devices...' : 'Send Push Notification Now'}</span>
+        </button>
       </div>
     </div>
   );

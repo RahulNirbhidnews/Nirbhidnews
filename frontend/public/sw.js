@@ -28,8 +28,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
-    icon: '/vite.svg',
-    badge: '/vite.svg',
+    icon: payload.image || '/assets/editor-rahul-jogdand.png',
+    badge: '/assets/editor-rahul-jogdand.png',
     tag: payload.tag || 'nirbhid-news',
     renotify: true,
     vibrate: [200, 100, 200],

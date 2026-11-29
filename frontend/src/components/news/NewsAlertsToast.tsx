@@ -37,6 +37,16 @@ export const NewsAlertsToast: React.FC = () => {
     return () => clearTimeout(timer);
   }, [language]);
 
+  useEffect(() => {
+    const handleOpenPopup = () => {
+      setStatus('idle');
+      setErrorMsg('');
+      setIsVisible(true);
+    };
+    window.addEventListener('nirbhid-open-push-popup', handleOpenPopup);
+    return () => window.removeEventListener('nirbhid-open-push-popup', handleOpenPopup);
+  }, []);
+
   const handleEnable = async () => {
     setStatus('loading');
     setErrorMsg('');
@@ -45,6 +55,7 @@ export const NewsAlertsToast: React.FC = () => {
       if (result === 'subscribed') {
         setStatus('subscribed');
         localStorage.setItem('nirbhid_push_alerts_pref', 'enabled');
+        window.dispatchEvent(new CustomEvent('nirbhid-push-status-changed'));
         setTimeout(() => {
           setIsVisible(false);
         }, 2200);
