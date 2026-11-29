@@ -478,21 +478,20 @@ def sync_live_feeds_sync() -> Dict:
             db.add_all(new_articles_to_add)
             db.commit()
 
-            # Notify subscribed devices about the top newly ingested breaking/latest story
+            # Notify subscribed devices about all newly ingested stories (each with its own unique tag)
             if ingest_state["auto_publish"]:
-                from app.services.push_service import trigger_article_push_async
-                highlight = next((a for a in new_articles_to_add if a.is_breaking), new_articles_to_add[0])
-                extra_count = len(new_articles_to_add) - 1
-                body_text = highlight.excerpt or highlight.title
-                if extra_count > 0:
-                    body_text = f"{body_text} (+{extra_count} more updates)"
-                trigger_article_push_async(
-                    title=f"🔴 {highlight.title}" if highlight.is_breaking else highlight.title,
-                    body=body_text,
-                    url=f"/news/{highlight.slug}",
-                    image_url=highlight.featured_image_url,
-                    tag="nirbhid-live-ingest",
-                )
+                from app.services.push_service import trigger_articles_batch_push_async
+                push_items = [
+                    {
+                        "title": f"🔴 {art.title}" if art.is_breaking else art.title,
+                        "body": art.excerpt or art.title,
+                        "url": f"/news/{art.slug}",
+                        "image_url": art.featured_image_url,
+                        "tag": f"article-{art.id}",
+                    }
+                    for art in new_articles_to_add
+                ]
+                trigger_articles_batch_push_async(push_items)
 
         # Update global state
         ingest_state["last_sync_at"] = datetime.now(timezone.utc).isoformat()

@@ -75,3 +75,31 @@ def test_send_push_to_all_prunes_gone_subscriptions(db_session: Session):
     assert result == {"sent": 1, "failed": 0, "deactivated": 1}
     assert push_service.get_active_subscriber_count(db_session) == 1
 
+
+def test_send_push_batch_to_all_sends_each_story_separately(db_session: Session):
+    push_service.subscribe_device(
+        db_session,
+        endpoint="https://push.example.com/active-batch",
+        p256dh="BActiveBatchKey12345",
+        auth="AuthBatch12",
+    )
+
+    sent_payloads = []
+
+    def fake_webpush(subscription_info, data, vapid_private_key, vapid_claims, ttl):
+        sent_payloads.append(data)
+        return SimpleNamespace(status_code=201)
+
+    with patch("app.services.push_service.webpush", side_effect=fake_webpush):
+        result = push_service.send_push_batch_to_all(
+            db_session,
+            items=[
+                {"title": "Story 1", "body": "Body 1", "url": "/news/s1", "tag": "article-1"},
+                {"title": "Story 2", "body": "Body 2", "url": "/news/s2", "tag": "article-2"},
+                {"title": "Story 3", "body": "Body 3", "url": "/news/s3", "tag": "article-3"},
+            ],
+        )
+
+    assert result == {"sent": 3, "failed": 0, "deactivated": 0}
+    assert len(sent_payloads) == 3
+

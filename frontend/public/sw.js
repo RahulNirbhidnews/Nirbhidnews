@@ -26,11 +26,16 @@ self.addEventListener('push', (event) => {
     }
   }
 
+  const uniqueTag =
+    payload.tag && payload.tag !== 'nirbhid-news' && payload.tag !== 'nirbhid-admin-broadcast'
+      ? payload.tag
+      : `nirbhid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
   const options = {
     body: payload.body,
     icon: payload.image || '/assets/editor-rahul-jogdand.png',
     badge: '/assets/editor-rahul-jogdand.png',
-    tag: payload.tag || 'nirbhid-news',
+    tag: uniqueTag,
     renotify: true,
     vibrate: [200, 100, 200],
     data: {

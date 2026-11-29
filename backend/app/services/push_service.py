@@ -4,7 +4,7 @@ import logging
 import os
 import threading
 from datetime import datetime, timezone
-from typing import Dict, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from cryptography.hazmat.primitives import serialization
 from py_vapid import Vapid
@@ -106,15 +106,14 @@ def get_active_subscriber_count(db: Session) -> int:
     ) or 0
 
 
-def send_push_to_all(
+def send_push_batch_to_all(
     db: Session,
-    title: str,
-    body: str,
-    url: str = "/",
-    image_url: Optional[str] = None,
-    tag: str = "nirbhid-news",
+    items: List[Dict[str, Optional[str]]],
 ) -> Dict[str, int]:
-    """Send a Web Push notification to all active subscribers and prune expired endpoints."""
+    """Send one or more distinct Web Push notifications to all active subscribers."""
+    if not items:
+        return {"sent": 0, "failed": 0, "deactivated": 0}
+
     subs = list(
         db.scalars(select(PushSubscription).where(PushSubscription.is_active == True)).all()
     )
@@ -126,50 +125,92 @@ def send_push_to_all(
     if not claims_sub.startswith("mailto:"):
         claims_sub = f"mailto:{claims_sub}"
 
-    payload = json.dumps({
-        "title": title[:160],
-        "body": body[:300],
-        "url": url or "/",
-        "image": image_url,
-        "tag": tag or "nirbhid-news",
-    })
-
     sent = 0
     failed = 0
     deactivated = 0
     now = datetime.now(timezone.utc)
 
-    for sub in subs:
-        try:
-            webpush(
-                subscription_info={
-                    "endpoint": sub.endpoint,
-                    "keys": {
-                        "p256dh": sub.p256dh,
-                        "auth": sub.auth,
+    for item in items:
+        payload = json.dumps({
+            "title": (item.get("title") or "Nirbhid News")[:160],
+            "body": (item.get("body") or "Tap to read on Nirbhid News.")[:300],
+            "url": item.get("url") or "/",
+            "image": item.get("image_url"),
+            "tag": item.get("tag") or f"nirbhid-{int(now.timestamp())}",
+        })
+
+        for sub in subs:
+            if not sub.is_active:
+                continue
+            try:
+                webpush(
+                    subscription_info={
+                        "endpoint": sub.endpoint,
+                        "keys": {
+                            "p256dh": sub.p256dh,
+                            "auth": sub.auth,
+                        },
                     },
-                },
-                data=payload,
-                vapid_private_key=private_key,
-                vapid_claims={"sub": claims_sub},
-                ttl=3600,
-            )
-            sub.last_notified_at = now
-            sent += 1
-        except WebPushException as exc:
-            status_code = exc.response.status_code if exc.response is not None else None
-            if status_code in (404, 410):
-                sub.is_active = False
-                deactivated += 1
-            else:
+                    data=payload,
+                    vapid_private_key=private_key,
+                    vapid_claims={"sub": claims_sub},
+                    ttl=3600,
+                )
+                sub.last_notified_at = now
+                sent += 1
+            except WebPushException as exc:
+                status_code = exc.response.status_code if exc.response is not None else None
+                if status_code in (404, 410):
+                    sub.is_active = False
+                    deactivated += 1
+                else:
+                    failed += 1
+                    logger.warning("WebPush delivery failed (%s): %s", status_code, exc)
+            except Exception as exc:
                 failed += 1
-                logger.warning("WebPush delivery failed (%s): %s", status_code, exc)
-        except Exception as exc:
-            failed += 1
-            logger.warning("Unexpected WebPush error: %s", exc)
+                logger.warning("Unexpected WebPush error: %s", exc)
 
     db.commit()
     return {"sent": sent, "failed": failed, "deactivated": deactivated}
+
+
+def send_push_to_all(
+    db: Session,
+    title: str,
+    body: str,
+    url: str = "/",
+    image_url: Optional[str] = None,
+    tag: str = "nirbhid-news",
+) -> Dict[str, int]:
+    """Send a Web Push notification to all active subscribers and prune expired endpoints."""
+    return send_push_batch_to_all(
+        db,
+        [{
+            "title": title,
+            "body": body,
+            "url": url,
+            "image_url": image_url,
+            "tag": tag,
+        }],
+    )
+
+
+def trigger_articles_batch_push_async(items: List[Dict[str, Optional[str]]]) -> None:
+    """Fire-and-forget background push notifications for a batch of newly published stories."""
+    if not items or settings.APP_ENV == "testing" or os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+
+    def _worker():
+        db = SessionLocal()
+        try:
+            result = send_push_batch_to_all(db, items)
+            logger.info("Batch push notification dispatch result (%d stories): %s", len(items), result)
+        except Exception as exc:
+            logger.error("Background batch push dispatch failed: %s", exc)
+        finally:
+            db.close()
+
+    threading.Thread(target=_worker, daemon=True, name="WebPushBatchDispatch").start()
 
 
 def trigger_article_push_async(
@@ -180,25 +221,11 @@ def trigger_article_push_async(
     tag: str = "nirbhid-breaking",
 ) -> None:
     """Fire-and-forget background push notification when a story is published."""
-    if settings.APP_ENV == "testing" or os.environ.get("PYTEST_CURRENT_TEST"):
-        return
-
-    def _worker():
-        db = SessionLocal()
-        try:
-            result = send_push_to_all(
-                db,
-                title=title,
-                body=body,
-                url=url,
-                image_url=image_url,
-                tag=tag,
-            )
-            logger.info("Push notification dispatch result: %s", result)
-        except Exception as exc:
-            logger.error("Background push dispatch failed: %s", exc)
-        finally:
-            db.close()
-
-    threading.Thread(target=_worker, daemon=True, name="WebPushDispatch").start()
+    trigger_articles_batch_push_async([{
+        "title": title,
+        "body": body,
+        "url": url,
+        "image_url": image_url,
+        "tag": tag,
+    }])
 
