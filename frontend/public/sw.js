@@ -33,7 +33,7 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
-    icon: payload.image || '/assets/editor-rahul-jogdand.png',
+    icon: '/assets/editor-rahul-jogdand.png',
     badge: '/assets/editor-rahul-jogdand.png',
     tag: uniqueTag,
     renotify: true,

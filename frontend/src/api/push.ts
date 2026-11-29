@@ -68,12 +68,25 @@ export async function registerAndSubscribePush(language: string): Promise<'subsc
   }
 
   const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  await registration.update().catch(() => {});
   await navigator.serviceWorker.ready;
 
+  const publicKey = await pushApi.getVapidPublicKey();
+  const applicationServerKey = urlBase64ToUint8Array(publicKey);
+
   let subscription = await registration.pushManager.getSubscription();
+  if (subscription && subscription.options?.applicationServerKey) {
+    const existingKey = new Uint8Array(subscription.options.applicationServerKey);
+    const keyMismatch =
+      existingKey.length !== applicationServerKey.length ||
+      existingKey.some((byte, idx) => byte !== applicationServerKey[idx]);
+    if (keyMismatch) {
+      await subscription.unsubscribe().catch(() => {});
+      subscription = null;
+    }
+  }
+
   if (!subscription) {
-    const publicKey = await pushApi.getVapidPublicKey();
-    const applicationServerKey = urlBase64ToUint8Array(publicKey);
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: applicationServerKey.buffer as ArrayBuffer,

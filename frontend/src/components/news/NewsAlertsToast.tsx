@@ -13,11 +13,14 @@ export const NewsAlertsToast: React.FC = () => {
     const pref = localStorage.getItem('nirbhid_push_alerts_pref');
     const dismissedSession = sessionStorage.getItem('nirbhid_dismiss_alerts_session');
 
-    // If already granted & subscribed, silently keep service worker synced without annoying the user
+    // If already granted & subscribed, silently keep service worker updated & synced
     if (isPushSupported() && Notification.permission === 'granted' && pref === 'enabled') {
       navigator.serviceWorker
         .register('/sw.js', { scope: '/' })
-        .then((reg) => reg.pushManager.getSubscription())
+        .then(async (reg) => {
+          await reg.update().catch(() => {});
+          return reg.pushManager.getSubscription();
+        })
         .then((sub) => {
           if (sub) {
             pushApi.subscribeToServer(sub, language).catch(() => {});

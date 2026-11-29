@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import threading
+import time
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
 
@@ -129,8 +130,12 @@ def send_push_batch_to_all(
     failed = 0
     deactivated = 0
     now = datetime.now(timezone.utc)
+    is_testing = settings.APP_ENV == "testing" or bool(os.environ.get("PYTEST_CURRENT_TEST"))
 
-    for item in items:
+    for idx, item in enumerate(items):
+        if idx > 0 and not is_testing:
+            # Brief stagger so mobile OS / FCM doesn't drop rapid-fire notifications
+            time.sleep(0.35)
         payload = json.dumps({
             "title": (item.get("title") or "Nirbhid News")[:160],
             "body": (item.get("body") or "Tap to read on Nirbhid News.")[:300],
