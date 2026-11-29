@@ -194,17 +194,13 @@ export const Navbar: React.FC = () => {
 
               {notifMenuOpen && (
                 <div
+                  className="navbar-notif-dropdown"
                   style={{
-                    position: 'absolute',
-                    top: '125%',
-                    right: 0,
-                    width: 'min(340px, calc(100vw - 24px))',
                     backgroundColor: '#ffffff',
                     borderRadius: 'var(--radius-md)',
                     boxShadow: '0 20px 35px -10px rgba(15, 23, 42, 0.35)',
                     border: '1px solid var(--color-border)',
                     overflow: 'hidden',
-                    zIndex: 200,
                     color: '#0f172a',
                   }}
                 >

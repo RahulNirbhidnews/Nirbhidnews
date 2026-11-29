@@ -1770,6 +1770,25 @@ button:disabled .animate-spin {
   .news-alerts-toast-container {
     max-width: calc(100vw - 24px) !important;
   }
+
+  .navbar-notif-dropdown {
+    position: fixed !important;
+    top: 96px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: 420px !important;
+    margin: 0 auto !important;
+    z-index: 1100 !important;
+  }
+}
+
+.navbar-notif-dropdown {
+  position: absolute;
+  top: 125%;
+  right: 0;
+  width: 340px;
+  z-index: 200;
 }
 
 /* ========================================================
