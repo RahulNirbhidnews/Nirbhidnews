@@ -16,7 +16,7 @@ export const MainLayout: React.FC = () => {
       <RollingTopProgressBar />
       <LiveMarketWeatherTicker />
       <Navbar />
-      <main style={{ flex: 1 }}>
+      <main style={{ flex: 1, minWidth: 0 }}>
         <Outlet />
       </main>
       <Footer />

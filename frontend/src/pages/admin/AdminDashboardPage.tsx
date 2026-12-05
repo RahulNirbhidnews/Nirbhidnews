@@ -336,7 +336,7 @@ export const AdminDashboardPage: React.FC = () => {
               <div style={{ width: '100%', overflowX: 'auto', padding: '0.5rem 0' }}>
                 <svg
                   viewBox={`0 0 ${graphWidth} ${graphHeight}`}
-                  style={{ width: '100%', height: 'auto', minWidth: '480px', display: 'block' }}
+                  style={{ width: '100%', height: 'auto', minWidth: '300px', display: 'block' }}
                 >
                   <defs>
                     <linearGradient id="viewsGradient" x1="0" y1="0" x2="0" y2="1">

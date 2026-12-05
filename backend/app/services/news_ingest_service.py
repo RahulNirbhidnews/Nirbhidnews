@@ -177,25 +177,29 @@ def fetch_article_web_content(link_url: str, timeout: int = 6) -> List[str]:
         )
         
         if target_container:
+            seen_p = set()
             for p in target_container.find_all("p"):
                 text = p.get_text(" ", strip=True)
                 text = html.unescape(text)
                 text = re.sub(r"\s+", " ", text).strip()
-                
+
                 # Filter out junk lines like "Also Read", ads, copyright, social buttons
-                if len(text) < 30:
+                if len(text) < 35:
                     continue
-                if re.search(r"(also read|download app|subscribe|whatsapp channel|follow us|click here|advertisement|newsletter|terms of use)", text, re.I):
+                if re.search(r"(also read|read more|download app|subscribe|whatsapp channel|follow us|click here|advertisement|newsletter|terms of use|google news|join us)", text, re.I):
                     continue
-                if any(text.startswith(prefix) for prefix in ["ADVERTISEMENT", "Photo:", "Image:", "Watch Live:"]):
+                if any(text.startswith(prefix) for prefix in ["ADVERTISEMENT", "Photo:", "Image:", "Watch Live:", "Video:"]):
                     continue
-                
+                if text in seen_p:
+                    continue
+                seen_p.add(text)
+
                 paragraphs.append(text)
-                if len(paragraphs) >= 8:  # Maximum 8 clean paragraphs
+                if len(paragraphs) >= 10:
                     break
-                    
+
         return paragraphs
-    except Exception as exc:
+    except Exception:
         return []
 
 
@@ -208,86 +212,45 @@ def build_rich_news_story(
     web_paragraphs: Optional[List[str]] = None,
 ) -> str:
     """
-    Construct a full-length, professional, multi-paragraph journalistic report
-    with key highlights, ground report details, official statements, and analysis.
+    Construct a clean, authentic journalistic report using verified extracted
+    article paragraphs and RSS summary without synthetic filler or fabricated quotes.
     """
     is_marathi = language == "mr" or any('\u0900' <= char <= '\u097F' for char in headline)
+    clean_summary = (summary or "").strip()
+    if clean_summary == headline.strip():
+        clean_summary = ""
 
-    # If real web paragraphs were extracted from the publisher's page
-    if web_paragraphs and len(web_paragraphs) >= 2:
+    # Use real extracted paragraphs from the source article
+    if web_paragraphs and len(web_paragraphs) >= 1:
         lead = web_paragraphs[0]
-        body_p = "\n\n".join(web_paragraphs[1:])
+        rest = "\n\n".join(web_paragraphs[1:]) if len(web_paragraphs) > 1 else ""
+        body_section = f"{lead}\n\n{rest}".strip()
 
         if is_marathi:
             return (
-                f"**{headline}**\n\n"
-                f"**मुंबई / विशेष प्रतिनिधी:** {lead}\n\n"
-                f"### 📌 महत्त्वाचे मुद्दे आणि ठळक घडामोडी (Key Highlights):\n"
-                f"- **ताज्या घडामोडी:** {summary[:150]}...\n"
-                f"- **प्रशासकीय व स्थानिक आढावा:** संबंधित यंत्रणांकडून या प्रकरणातील प्रत्येक घडामोडीवर बारकाईने लक्ष ठेवले जात आहे.\n"
-                f"- **पुढील निर्णय:** लवकरच या संदर्भातील अधिकृत माहिती व पुढील कृती आराखडा समोर येणार आहे.\n\n"
-                f"### 🔍 घटनेचा सविस्तर ग्राउंड रिपोर्ट:\n"
-                f"{body_p}\n\n"
-                f"> \"नागरिकांपर्यंत अचूक, सत्य आणि निष्पक्ष बातमी पोहोचवणे हेच निर्भीड न्यूजचे ध्येय आहे. या संदर्भातील सर्व ताज्या अपडेट्स आपल्यापर्यंत पोहोचवले जातील.\"\n\n"
-                f"---  \n"
-                f"**निर्भीड न्यूज नेटवर्क (Nirbhid News)** • २४ तास ताज्या आणि वेगवान बातम्यांसाठी जोडलेले रहा.  \n"
-                f"*स्रोत (Source): {source_name}*"
+                f"**निर्भीड न्यूज डेस्क:** {body_section}\n\n"
+                f"---\n"
+                f"*स्रोत: {source_name} • निर्भीड न्यूज डिजिटल*"
             )
-        else:
-            return (
-                f"**{headline}**\n\n"
-                f"**Special Correspondent | Nirbhid News Bureau:** {lead}\n\n"
-                f"### 📌 Key Highlights & Major Developments:\n"
-                f"- **Core News Update:** {summary[:160]}...\n"
-                f"- **Ongoing Investigation & Review:** Authorities and field teams are actively monitoring the ground situation.\n"
-                f"- **Next Steps & Public Advisory:** Official statements and further executive directives are anticipated shortly.\n\n"
-                f"### 🔍 In-Depth Ground Report & Full Story:\n"
-                f"{body_p}\n\n"
-                f"> \"Nirbhid News is dedicated to providing real-time, balanced, and verified journalism across national and regional spheres.\"\n\n"
-                f"---  \n"
-                f"**Nirbhid News Digital Network** • Real-time 24/7 authentic journalism.  \n"
-                f"*Source: {source_name}*"
-            )
+        return (
+            f"**Nirbhid News Desk:** {body_section}\n\n"
+            f"---\n"
+            f"*Source: {source_name} • Nirbhid News Digital*"
+        )
 
-    # If web paragraphs were short or unavailable, synthesize a full, comprehensive journalistic news story
-    clean_lead = summary if (summary and len(summary) > 20 and summary != headline) else headline
-
+    # Fallback when full webpage scraping is blocked/unavailable: use authentic RSS summary cleanly
+    lead_text = clean_summary or headline
     if is_marathi:
         return (
-            f"**{headline}**\n\n"
-            f"**मुंबई / विशेष प्रतिनिधी:** {clean_lead}\n\n"
-            f"या प्रकरणासंदर्भात सविस्तर माहिती समोर येत असून स्थानिक प्रशासन आणि संबंधित यंत्रणा सतर्क झाली आहे. घटनेची माहिती मिळताच वरिष्ठ अधिकारी घटनास्थळी पोहोचले असून परिस्थितीचा सविस्तर आढावा घेतला जात आहे.\n\n"
-            f"### 📌 महत्त्वाचे मुद्दे आणि ठळक घडामोडी (Key Highlights):\n"
-            f"- **प्राथमिक माहिती:** {clean_lead[:140]}...\n"
-            f"- **प्रशासकीय पावले:** स्थानिक पातळीवर आवश्यक त्या सर्व उपाययोजना युद्धपातळीवर सुरू करण्यात आल्या आहेत.\n"
-            f"- **नागरिकांवर होणारा परिणाम:** सर्वसामान्य नागरिकांना कोणत्याही प्रकारचा त्रास होऊ नये यासाठी खबरदारी घेतली जात आहे.\n"
-            f"- **पुढील दिशा:** संबंधित विभागाकडून लवकरच या संपूर्ण प्रकरणावर अधिकृत अहवाल प्रसिद्ध केला जाणार आहे.\n\n"
-            f"### 🔍 प्रकरणाची पार्श्वभूमी आणि सविस्तर विश्लेषण:\n"
-            f"गेल्या काही दिवसांपासून या संदर्भातील घडामोडी वेगाने घडत असून या निर्णयामुळे/घटनेमुळे संबंधित क्षेत्रात मोठे बदल होण्याची शक्यता वर्तवली जात आहे. तज्ज्ञांच्या मते, या प्रकरणाचा दूरगामी परिणाम होणार असून सर्व स्तरातून यावर प्रतिक्रिया उमटत आहेत.\n\n"
-            f"> \"प्रशासनाकडून परिस्थितीवर पूर्ण नियंत्रण ठेवण्यात आले असून नागरिकांनी अफवांवर विश्वास ठेवू नये आणि अधिकृत माहितीवरच लक्ष ठेवावे.\" — **संबंधित विभाग / प्रशासन**\n\n"
-            f"या प्रकरणातील पुढील घडामोडी, अधिकृत निर्णय आणि ताज्या माहितीसाठी निर्भीड न्यूजच्या डिजिटल पोर्टलशी जोडलेले रहा.\n\n"
-            f"---  \n"
-            f"**निर्भीड न्यूज (Nirbhid News)** • निर्भीड, निष्पक्ष आणि वेगवान पत्रकारितेचा विश्वास.  \n"
-            f"*स्रोत (Source): {source_name} • निर्भीड ब्युरो रिपोर्ट*"
+            f"**निर्भीड न्यूज डेस्क:** {lead_text}\n\n"
+            f"---\n"
+            f"*स्रोत: {source_name} • ताज्या घडामोडींसाठी निर्भीड न्यूज*"
         )
-    else:
-        return (
-            f"**{headline}**\n\n"
-            f"**Special Correspondent | Nirbhid News Bureau:** {clean_lead}\n\n"
-            f"According to primary reports received by the news desk, relevant administrative departments and field observers have initiated full active monitoring over the unfolding situation. Senior officials and sectoral experts are reviewing the latest developments to evaluate the overall ground impact.\n\n"
-            f"### 📌 Key Highlights & Ground Takeaways:\n"
-            f"- **Primary Report:** {clean_lead[:150]}...\n"
-            f"- **Immediate Administrative Response:** Dedicated teams have been deployed on ground to ensure seamless coordination.\n"
-            f"- **Public & Regional Impact:** Authorities are maintaining strict vigil to safeguard public interest and ensure smooth standard operations.\n"
-            f"- **Upcoming Briefing:** A formal press communique and comprehensive action plan is expected from the governing authority.\n\n"
-            f"### 🔍 Context, Background & Analytical Review:\n"
-            f"This development comes amidst significant ongoing developments in the region. Analysts point out that the recent steps taken by the involved stakeholders could set a new benchmark for policy enforcement and strategic execution moving forward.\n\n"
-            f"> \"Oversight committees are closely coordinating with ground officials to address all critical facets of this matter with maximum transparency and speed.\" — **Official Spokesperson**\n\n"
-            f"Nirbhid News continues to track this story round-the-clock and will bring you live updates as more verified facts emerge.\n\n"
-            f"---  \n"
-            f"**Nirbhid News Network** • Trusted 24x7 Digital Media Platform.  \n"
-            f"*Source: {source_name} • Nirbhid Bureau Report*"
-        )
+    return (
+        f"**Nirbhid News Desk:** {lead_text}\n\n"
+        f"---\n"
+        f"*Source: {source_name} • Nirbhid News Digital*"
+    )
 
 
 from app.utils.slug import generate_clean_slug
