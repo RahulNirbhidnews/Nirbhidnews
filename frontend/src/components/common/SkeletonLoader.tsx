@@ -31,8 +31,8 @@ export const SkeletonLoader: React.FC<SkeletonProps> = ({ variant = 'card-vertic
             key={i}
             style={{
               display: 'grid',
-              gridTemplateColumns: '160px 1fr',
-              gap: '1.25rem',
+              gridTemplateColumns: 'minmax(95px, 130px) 1fr',
+              gap: '1rem',
               backgroundColor: '#fff',
               borderRadius: 'var(--radius-md)',
               border: '1px solid var(--color-border)',
@@ -74,7 +74,7 @@ export const SkeletonLoader: React.FC<SkeletonProps> = ({ variant = 'card-vertic
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
         gap: '1.5rem',
         marginBottom: '2rem',
       }}

@@ -1059,15 +1059,22 @@ button:disabled .animate-spin {
 
 @media (max-width: 768px) {
   html, body {
-    overflow-x: hidden !important;
+    overflow-x: clip !important;
     width: 100% !important;
-    max-width: 100vw !important;
+    max-width: 100% !important;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   #root {
     width: 100% !important;
-    max-width: 100vw !important;
-    overflow-x: hidden !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  .category-section-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
   }
 
   .container {
@@ -1550,19 +1557,23 @@ button:disabled .animate-spin {
   box-shadow: 0 4px 10px rgba(220, 38, 38, 0.25);
 }
 
-/* Mobile Bottom Navigation Dock (Sticky at bottom on small screens) */
+/* Mobile Bottom Navigation Dock (Sticky flush at bottom on small screens & WebView APKs) */
 .mobile-bottom-dock {
   display: none;
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(255, 255, 255, 0.95);
+  width: 100%;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(226, 232, 240, 0.9);
-  padding: 0.4rem 0.75rem calc(0.4rem + env(safe-area-inset-bottom));
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(226, 232, 240, 0.95);
+  padding: 0.45rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
   z-index: 999;
   box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+  transform: translate3d(0, 0, 0);
 }
 
 @media (max-width: 768px) {
@@ -1572,7 +1583,11 @@ button:disabled .animate-spin {
     align-items: center;
   }
   body {
-    padding-bottom: 60px; /* Prevent bottom dock from covering page content */
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; /* Prevent bottom dock from covering page content */
+  }
+  .article-card-horizontal[style*="grid"] {
+    grid-template-columns: 112px 1fr !important;
+    gap: 0.75rem !important;
   }
 }
 

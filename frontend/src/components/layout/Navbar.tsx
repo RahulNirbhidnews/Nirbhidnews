@@ -117,6 +117,7 @@ export const Navbar: React.FC = () => {
   ];
 
   return (
+    <>
     <header style={{ position: 'relative', zIndex: 100 }}>
       {/* 1. Top Utility Bar */}
       <div className="top-bar">
@@ -868,9 +869,10 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
       )}
+    </header>
 
-      {/* 5. Mobile Bottom Navigation Dock */}
-      <div className="mobile-bottom-dock">
+      {/* 5. Mobile Bottom Navigation Dock (outside header stacking context) */}
+      <nav className="mobile-bottom-dock" aria-label="Mobile Bottom Navigation">
         <Link to="/" className={`mobile-dock-item ${location.pathname === '/' ? 'active' : ''}`}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           <span>{t.home}</span>
@@ -892,7 +894,7 @@ export const Navbar: React.FC = () => {
           <Shield size={20} />
           <span>{t.adminLogin}</span>
         </Link>
-      </div>
-    </header>
+      </nav>
+    </>
   );
 };

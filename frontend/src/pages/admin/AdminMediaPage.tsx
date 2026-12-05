@@ -413,7 +413,7 @@ export const AdminMediaPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '0.5rem' }}>
+                <div className="editor-two-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '0.5rem' }}>
                   <div>
                     <span style={{ color: '#64748b', fontSize: '0.75rem' }}>Size:</span>
                     <div style={{ fontWeight: 600 }}>{formatFileSize(selectedMedia.file_size)}</div>

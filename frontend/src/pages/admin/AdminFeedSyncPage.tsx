@@ -349,7 +349,7 @@ export const AdminFeedSyncPage: React.FC = () => {
       </div>
 
       {/* 3. Automation Controls & Sources Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
         {/* Settings Form */}
         <div className="editor-card">
           <h2 style={{ fontSize: '1.125rem', fontWeight: 800, marginBottom: '1.25rem', color: '#0f172a' }}>
