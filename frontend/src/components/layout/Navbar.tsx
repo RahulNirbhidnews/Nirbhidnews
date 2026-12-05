@@ -438,12 +438,26 @@ export const Navbar: React.FC = () => {
               {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
 
-            <Link to="/" style={{ textDecoration: 'none' }}>
-              <div className="brand-logo-text">
-                NIRBHID <span>NEWS</span>
-              </div>
-              <div className="brand-tagline">
-                {t.brandTagline}
+            <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <img
+                src="/assets/nirbhid-logo.png"
+                alt="Nirbhid News Logo"
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  flexShrink: 0,
+                  boxShadow: '0 2px 8px rgba(15, 23, 42, 0.15)',
+                }}
+              />
+              <div>
+                <div className="brand-logo-text">
+                  NIRBHID <span>NEWS</span>
+                </div>
+                <div className="brand-tagline">
+                  {t.brandTagline}
+                </div>
               </div>
             </Link>
           </div>
@@ -677,8 +691,15 @@ export const Navbar: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <div className="brand-logo-text" style={{ fontSize: '1.35rem', color: '#ffffff' }}>
-                NIRBHID <span style={{ color: '#dc2626' }}>NEWS</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <img
+                  src="/assets/nirbhid-logo.png"
+                  alt="Nirbhid News"
+                  style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }}
+                />
+                <div className="brand-logo-text" style={{ fontSize: '1.3rem', color: '#ffffff' }}>
+                  NIRBHID <span style={{ color: '#dc2626' }}>NEWS</span>
+                </div>
               </div>
               <button
                 type="button"

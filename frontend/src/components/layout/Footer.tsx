@@ -30,8 +30,15 @@ export const Footer: React.FC = () => {
         <div className="footer-grid">
           {/* Brand Column */}
           <div>
-            <div className="footer-brand">
-              NIRBHID <span>NEWS</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <img
+                src="/assets/nirbhid-logo.png"
+                alt="Nirbhid News"
+                style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
+              />
+              <div className="footer-brand">
+                NIRBHID <span>NEWS</span>
+              </div>
             </div>
             <div style={{ color: '#fca5a5', fontSize: '0.8125rem', fontWeight: 600, marginTop: '0.25rem' }}>
               {t.brandTagline}

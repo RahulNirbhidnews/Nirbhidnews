@@ -33,8 +33,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
-    icon: '/assets/editor-rahul-jogdand.png',
-    badge: '/assets/editor-rahul-jogdand.png',
+    icon: '/assets/nirbhid-logo.png',
+    badge: '/assets/nirbhid-logo.png',
     tag: uniqueTag,
     renotify: true,
     vibrate: [200, 100, 200],
