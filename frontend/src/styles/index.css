@@ -1059,7 +1059,6 @@ button:disabled .animate-spin {
 
 @media (max-width: 768px) {
   html, body {
-    overflow-x: clip !important;
     width: 100% !important;
     max-width: 100% !important;
     -webkit-tap-highlight-color: transparent;
@@ -1069,7 +1068,7 @@ button:disabled .animate-spin {
   #root {
     width: 100% !important;
     max-width: 100% !important;
-    overflow-x: clip !important;
+    overflow-x: hidden !important;
   }
 
   .category-section-grid {
@@ -1566,14 +1565,11 @@ button:disabled .animate-spin {
   right: 0;
   width: 100%;
   margin: 0;
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(226, 232, 240, 0.95);
-  padding: 0.45rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding: 0.45rem 0.5rem;
   z-index: 999;
   box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
-  transform: translate3d(0, 0, 0);
 }
 
 @media (max-width: 768px) {
@@ -1583,7 +1579,7 @@ button:disabled .animate-spin {
     align-items: center;
   }
   body {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; /* Prevent bottom dock from covering page content */
+    padding-bottom: 64px !important; /* Prevent bottom dock from covering page content */
   }
   .article-card-horizontal[style*="grid"] {
     grid-template-columns: 112px 1fr !important;
