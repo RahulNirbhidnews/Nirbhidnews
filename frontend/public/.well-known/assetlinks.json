@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.nirbhidnews.www.twa",
+      "sha256_cert_fingerprints": [
+        "2C:F0:7C:83:5A:94:48:F1:A6:1B:C5:81:47:F5:A0:5E:8C:17:4D:DB:58:68:1A:78:6C:45:AC:8E:FF:66:9B:BD"
+      ]
+    }
+  }
+]
+
