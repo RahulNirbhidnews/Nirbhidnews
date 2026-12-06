@@ -34,10 +34,10 @@ export const Navbar: React.FC = () => {
     return saved ? Number(saved) : 0;
   });
   const [isPushActive, setIsPushActive] = useState<boolean>(() => {
+    const pref = localStorage.getItem('nirbhid_push_alerts_pref');
     return (
-      isPushSupported() &&
-      Notification.permission === 'granted' &&
-      localStorage.getItem('nirbhid_push_alerts_pref') === 'enabled'
+      pref === 'inapp' ||
+      (isPushSupported() && Notification.permission === 'granted' && pref === 'enabled')
     );
   });
   const moreMenuRef = useRef<HTMLLIElement>(null);
@@ -45,10 +45,10 @@ export const Navbar: React.FC = () => {
 
   useEffect(() => {
     const syncPushStatus = () => {
+      const pref = localStorage.getItem('nirbhid_push_alerts_pref');
       setIsPushActive(
-        isPushSupported() &&
-          Notification.permission === 'granted' &&
-          localStorage.getItem('nirbhid_push_alerts_pref') === 'enabled'
+        pref === 'inapp' ||
+          (isPushSupported() && Notification.permission === 'granted' && pref === 'enabled')
       );
     };
     window.addEventListener('nirbhid-push-status-changed', syncPushStatus);

@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { BellRing, X, CheckCircle2, Smartphone, Zap, Loader2, ShieldAlert } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { BellRing, X, CheckCircle2, Smartphone, Zap, Loader2, ShieldAlert, Flame, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { isPushSupported, pushApi, registerAndSubscribePush } from '../../api/push';
+import { articleApi } from '../../api/articles';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
+import { Article } from '../../types';
 
 export const NewsAlertsToast: React.FC = () => {
-  const { language, t } = useLanguage();
+  const { language, t, translateArticle } = useLanguage();
   const [isVisible, setIsVisible] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'subscribed' | 'denied' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [liveAlertArticle, setLiveAlertArticle] = useState<Article | null>(null);
 
   useEffect(() => {
     const pref = localStorage.getItem('nirbhid_push_alerts_pref');
@@ -30,7 +35,7 @@ export const NewsAlertsToast: React.FC = () => {
       return;
     }
 
-    if (pref === 'enabled' || dismissedSession === 'true') return;
+    if (pref === 'enabled' || pref === 'inapp' || dismissedSession === 'true') return;
     if (isPushSupported() && Notification.permission === 'denied') return;
 
     const timer = setTimeout(() => {
@@ -48,6 +53,50 @@ export const NewsAlertsToast: React.FC = () => {
     };
     window.addEventListener('nirbhid-open-push-popup', handleOpenPopup);
     return () => window.removeEventListener('nirbhid-open-push-popup', handleOpenPopup);
+  }, []);
+
+  // Live In-App News Polling (works in Website2APK WebView & all mobile browsers while using the app)
+  useEffect(() => {
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const checkLatestNews = async () => {
+      try {
+        const res = await articleApi.getPublicArticles({ page: 1, limit: 1 });
+        const latest = res.items?.[0];
+        if (!latest) return;
+
+        const lastSeenId = localStorage.getItem('nirbhid_last_notified_article_id');
+        if (!lastSeenId) {
+          localStorage.setItem('nirbhid_last_notified_article_id', latest.id);
+          return;
+        }
+
+        if (latest.id !== lastSeenId) {
+          localStorage.setItem('nirbhid_last_notified_article_id', latest.id);
+          const pref = localStorage.getItem('nirbhid_push_alerts_pref');
+          // Show in-app banner for Website2APK / subscribed users or active readers
+          if (pref === 'inapp' || pref === 'enabled' || !isPushSupported()) {
+            setLiveAlertArticle(latest);
+            if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+              navigator.vibrate([150, 80, 150]);
+            }
+            if (hideTimer) clearTimeout(hideTimer);
+            hideTimer = setTimeout(() => {
+              setLiveAlertArticle(null);
+            }, 8500);
+          }
+        }
+      } catch {
+        // Silent fail on network hiccup
+      }
+    };
+
+    checkLatestNews();
+    const poll = setInterval(checkLatestNews, 45000);
+    return () => {
+      clearInterval(poll);
+      if (hideTimer) clearTimeout(hideTimer);
+    };
   }, []);
 
   const handleEnable = async () => {
@@ -72,8 +121,13 @@ export const NewsAlertsToast: React.FC = () => {
             : 'Notification permission was blocked. Please allow notifications in your browser settings.'
         );
       } else {
-        setStatus('error');
-        setErrorMsg('Push notifications are not supported in this browser.');
+        // Fallback for Android WebView (Website2APK) & browsers without PushManager: enable Live In-App Alerts
+        setStatus('subscribed');
+        localStorage.setItem('nirbhid_push_alerts_pref', 'inapp');
+        window.dispatchEvent(new CustomEvent('nirbhid-push-status-changed'));
+        setTimeout(() => {
+          setIsVisible(false);
+        }, 2200);
       }
     } catch (err: any) {
       setStatus('error');
@@ -86,7 +140,83 @@ export const NewsAlertsToast: React.FC = () => {
     sessionStorage.setItem('nirbhid_dismiss_alerts_session', 'true');
   };
 
-  if (!isVisible) return null;
+  const displayAlertArticle = liveAlertArticle ? translateArticle(liveAlertArticle) : null;
+
+  if (!isVisible && !displayAlertArticle) return null;
+
+  if (!isVisible && displayAlertArticle) {
+    return (
+      <div
+        role="alert"
+        style={{
+          position: 'fixed',
+          top: '12px',
+          left: '12px',
+          right: '12px',
+          maxWidth: '420px',
+          margin: '0 auto',
+          zIndex: 1200,
+          backgroundColor: '#0f172a',
+          color: '#ffffff',
+          borderRadius: '14px',
+          boxShadow: '0 20px 35px -10px rgba(15, 23, 42, 0.5)',
+          border: '1px solid rgba(239, 68, 68, 0.5)',
+          padding: '0.75rem 0.9rem',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          animation: 'slideUpPopup 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+      >
+        {displayAlertArticle.featured_image_url && (
+          <img
+            src={resolveMediaUrl(displayAlertArticle.featured_image_url)}
+            alt=""
+            style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0 }}
+          />
+        )}
+        <Link
+          to={`/news/${displayAlertArticle.slug}`}
+          onClick={() => setLiveAlertArticle(null)}
+          style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: '#ffffff' }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.65rem', fontWeight: 800, color: '#f87171', textTransform: 'uppercase', marginBottom: '0.15rem' }}>
+            <Flame size={12} />
+            <span>{language === 'mr' ? 'ताजी बातमी' : language === 'hi' ? 'ताज़ा खबर' : 'New Story'}</span>
+          </div>
+          <div
+            style={{
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              lineHeight: 1.3,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {displayAlertArticle.title}
+          </div>
+        </Link>
+        <Link
+          to={`/news/${displayAlertArticle.slug}`}
+          onClick={() => setLiveAlertArticle(null)}
+          style={{ color: '#fca5a5', flexShrink: 0, display: 'flex', alignItems: 'center' }}
+          aria-label="Read story"
+        >
+          <ChevronRight size={18} />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setLiveAlertArticle(null)}
+          style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '2px', flexShrink: 0 }}
+          aria-label="Dismiss"
+        >
+          <X size={16} />
+        </button>
+      </div>
+    );
+  }
 
   const perk1 =
     language === 'mr'
