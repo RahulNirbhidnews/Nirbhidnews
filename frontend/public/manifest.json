@@ -1,18 +1,27 @@
 {
+  "id": "/",
   "name": "Nirbhid News — Truth Unfiltered",
   "short_name": "Nirbhid News",
   "description": "Breaking news across Maharashtra, Mumbai, Politics, Business, Sports, and World.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#dc2626",
+  "categories": ["news", "magazines"],
   "icons": [
     {
       "src": "/assets/nirbhid-logo.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/nirbhid-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
-
