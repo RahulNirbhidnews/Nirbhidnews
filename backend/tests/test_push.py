@@ -59,7 +59,9 @@ def test_send_push_to_all_prunes_gone_subscriptions(db_session: Session):
         auth="AuthExpired2",
     )
 
-    def fake_webpush(subscription_info, data, vapid_private_key, vapid_claims, ttl):
+    def fake_webpush(subscription_info, data, vapid_private_key, vapid_claims, ttl, headers=None):
+        assert headers == {"Urgency": "high"}
+        assert ttl == 86400
         if "expired-2" in subscription_info["endpoint"]:
             raise WebPushException("Gone", response=SimpleNamespace(status_code=410))
         return SimpleNamespace(status_code=201)
@@ -86,7 +88,7 @@ def test_send_push_batch_to_all_sends_each_story_separately(db_session: Session)
 
     sent_payloads = []
 
-    def fake_webpush(subscription_info, data, vapid_private_key, vapid_claims, ttl):
+    def fake_webpush(subscription_info, data, vapid_private_key, vapid_claims, ttl, headers=None):
         sent_payloads.append(data)
         return SimpleNamespace(status_code=201)
 

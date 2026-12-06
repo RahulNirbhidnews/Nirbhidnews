@@ -19,11 +19,12 @@ router = APIRouter()
 
 def _notify_published_article(article) -> None:
     """Dispatch a background Web Push notification for a newly published article."""
+    img_url = article.featured_image_url if (article.featured_image_url and article.featured_image_url.startswith("http")) else None
     trigger_article_push_async(
         title=f"🔴 {article.title}" if article.is_breaking else article.title,
-        body=article.excerpt or "Tap to read the full story on Nirbhid News.",
+        body=article.excerpt or "ताजी बातमी वाचण्यासाठी येथे क्लिक करा — Nirbhid News",
         url=f"/news/{article.slug}",
-        image_url=article.featured_image_url,
+        image_url=img_url,
         tag=f"article-{article.id}",
     )
 

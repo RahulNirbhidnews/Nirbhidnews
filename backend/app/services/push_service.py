@@ -136,11 +136,13 @@ def send_push_batch_to_all(
         if idx > 0 and not is_testing:
             # Brief stagger so mobile OS / FCM doesn't drop rapid-fire notifications
             time.sleep(0.35)
+        raw_img = item.get("image_url")
+        safe_img = raw_img if (raw_img and raw_img.startswith("http")) else None
         payload = json.dumps({
             "title": (item.get("title") or "Nirbhid News")[:160],
             "body": (item.get("body") or "Tap to read on Nirbhid News.")[:300],
             "url": item.get("url") or "/",
-            "image": item.get("image_url"),
+            "image": safe_img,
             "tag": item.get("tag") or f"nirbhid-{int(now.timestamp())}",
         })
 
@@ -159,7 +161,8 @@ def send_push_batch_to_all(
                     data=payload,
                     vapid_private_key=private_key,
                     vapid_claims={"sub": claims_sub},
-                    ttl=3600,
+                    ttl=86400,
+                    headers={"Urgency": "high"},
                 )
                 sub.last_notified_at = now
                 sent += 1
